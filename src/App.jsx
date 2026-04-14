@@ -103,7 +103,7 @@ const CATEGORIES = [
         full: '/src/assets/logo-9.jpg'
       }
     ],
-    coverImage: '/src/assets/logo-feng-mian.png' 
+    coverImage: '/src/assets/logo-fengmian.png' 
   },
   { 
     id: 'ip', 
@@ -137,19 +137,19 @@ const CATEGORIES = [
     sub: 'POSTERS', 
     desc: '视觉张力与排版节奏的实验。捕捉瞬间的品牌情绪。', 
     images: [
-      '/src/assets/hai-bao-(1).jpg',
-      '/src/assets/hai-bao-(10).jpg',
-      '/src/assets/hai-bao-(11).jpg',
-      '/src/assets/hai-bao-(12).jpg',
-      '/src/assets/hai-bao-(13).jpg',
-      '/src/assets/hai-bao-(2).jpg',
-      '/src/assets/hai-bao-(3).jpg',
-      '/src/assets/hai-bao-(4).jpg',
-      '/src/assets/hai-bao-(5).jpg',
-      '/src/assets/hai-bao-(6).jpg',
-      '/src/assets/hai-bao-(7).jpg',
-      '/src/assets/hai-bao-(8).jpg',
-      '/src/assets/hai-bao-(9).jpg'
+      '/src/assets/haibao1.jpg',
+      '/src/assets/haibao2.jpg',
+      '/src/assets/haibao3.jpg',
+      '/src/assets/haibao4.jpg',
+      '/src/assets/haibao5.jpg',
+      '/src/assets/haibao6.jpg',
+      '/src/assets/haibao7.jpg',
+      '/src/assets/haibao8.jpg',
+      '/src/assets/haibao9.jpg',
+      '/src/assets/haibao10.jpg',
+      '/src/assets/haibao11.jpg',
+      '/src/assets/haibao12.jpg',
+      '/src/assets/haibao13.jpg',
     ],
     coverImage: '/src/assets/hb.png'
   },
