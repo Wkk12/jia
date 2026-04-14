@@ -1,0 +1,522 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence, useScroll, useTransform, useSpring } from 'framer-motion';
+
+// --- Gemini API 集成逻辑 ---
+const apiKey = ""; // 运行时环境自动填充
+
+async function callGemini(prompt, systemInstruction = "") {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+  
+  let retries = 0;
+  const maxRetries = 5;
+  
+  while (retries <= maxRetries) {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: systemInstruction }] }
+        })
+      });
+      const data = await response.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || "抱歉，灵感暂时断线了...";
+    } catch (error) {
+      if (retries === maxRetries) throw error;
+      const delay = Math.pow(2, retries) * 1000;
+      await new Promise(res => setTimeout(res, delay));
+      retries++;
+    }
+  }
+}
+
+// --- 数据定义 ---
+const CATEGORIES = [
+  { 
+    id: 'intro', 
+    title: '个人介绍', 
+    sub: 'INTRODUCTION', 
+    desc: '贾海博 / 1997 / 178cm。设计方向：VI、海报、画册、活动、IP、包装、AIGC。核心标签：乐观、热情、专业、细节。', 
+    images: ['https://i.postimg.cc/Pq8Mk68M/ZPJ-1.jpg'], 
+    coverImage: 'https://i.postimg.cc/Pq8Mk68M/ZPJ-1.jpg', 
+    hasAI: true 
+  },
+  { 
+    id: 'logo', 
+    title: 'LOGO 案例', 
+    sub: 'LOGO CASE', 
+    desc: '商业品牌视觉探索。通过极简的符号语言传递核心价值。', 
+    images: [
+      {
+        thumb: 'https://i.postimg.cc/hPgpNLpk/logo-9.jpg',
+        full: 'https://i.postimg.cc/hPgpNLpk/logo-9.jpg'
+      }
+    ],
+    coverImage: 'https://i.postimg.cc/4xdn0NnB/logo-feng-mian.png' 
+  },
+  { 
+    id: 'ip', 
+    title: 'IP 形象', 
+    sub: 'IP CHARACTER', 
+    desc: '品牌人格化的情感探索。以“IP”为载体，通过温暖治愈的视觉语言建立深度的用户连接。', 
+    images: [
+      {
+        thumb: 'https://i.postimg.cc/0NmVLV1q/ip-1.jpg',
+        fullList: [
+          'https://i.postimg.cc/0NmVLV1q/ip-1.jpg',
+          'https://i.postimg.cc/vm90p0ww/ip-1-2.jpg',
+          'https://i.postimg.cc/6QRMDMxJ/ip-1-3.jpg',
+          'https://i.postimg.cc/rpWfvf26/ip-1-4.jpg',
+          'https://i.postimg.cc/pd8sgsML/ip-1-5.jpg'
+        ]
+      },
+      {
+        thumb: 'https://i.postimg.cc/Hxg6HbTd/ip-2.jpg',
+        fullList: [
+          'https://i.postimg.cc/Hxg6HbTd/ip-2.jpg',
+          'https://i.postimg.cc/ydHLB074/ip-2-2.jpg'
+        ]
+      }
+    ],
+    coverImage: 'https://i.postimg.cc/nzbnknyp/ip.png'
+  },
+  { 
+    id: 'poster', 
+    title: '海报设计', 
+    sub: 'POSTERS', 
+    desc: '视觉张力与排版节奏的实验。捕捉瞬间的品牌情绪。', 
+    images: [
+      'https://i.postimg.cc/fWH17gw2/hai-bao-(1).jpg',
+      'https://i.postimg.cc/8Pj9ZBcQ/hai-bao-(10).jpg',
+      'https://i.postimg.cc/CLzXcH5p/hai-bao-(11).jpg',
+      'https://i.postimg.cc/WbhC56zV/hai-bao-(12).jpg',
+      'https://i.postimg.cc/vHck0LTb/hai-bao-(13).jpg',
+      'https://i.postimg.cc/fWH17gwH/hai-bao-(2).jpg',
+      'https://i.postimg.cc/Pf60bFty/hai-bao-(3).jpg',
+      'https://i.postimg.cc/gcM1yBYK/hai-bao-(4).jpg',
+      'https://i.postimg.cc/DfCRQYvV/hai-bao-(5).jpg',
+      'https://i.postimg.cc/QxHwfkt6/hai-bao-(6).jpg',
+      'https://i.postimg.cc/kXBzTF4Y/hai-bao-(7).jpg',
+      'https://i.postimg.cc/8Pj9ZB53/hai-bao-(8).jpg',
+      'https://i.postimg.cc/Dy8HxdZ9/hai-bao-(9).jpg'
+    ],
+    coverImage: 'https://i.postimg.cc/T3Z31jYQ/hb.png'
+  },
+  { 
+    id: 'ecom', 
+    title: '电商设计', 
+    sub: 'E-COMMERCE', 
+    desc: '强化转化率的商业美感探索。结合产品特质进行深度视觉拆解。', 
+    images: [
+      'https://i.postimg.cc/MGQj542M/ds-1.jpg',
+      'https://i.postimg.cc/rprtjbXt/ds-2.jpg',
+      'https://i.postimg.cc/nLDQ25bs/ds-3.jpg'
+    ],
+    coverImage: 'https://i.postimg.cc/hv4fq9KZ/ds.png'
+  },
+  { 
+    id: 'pkg', 
+    title: '包装设计', 
+    sub: 'PACKAGING', 
+    desc: '环保结构与极简设计的融合。探索材质、触感与品牌温度的连接。', 
+    images: [
+      'https://i.postimg.cc/zBPZfdvP/bz-1.jpg',
+      'https://i.postimg.cc/j5k0j821/bz-2.jpg',
+      'https://i.postimg.cc/qRZV7mq9/bz-3.jpg',
+      'https://i.postimg.cc/k4h35jGL/bz-4.jpg',
+      'https://i.postimg.cc/rs06RSRn/bz-5.jpg'
+    ],
+    coverImage: 'https://i.postimg.cc/bN13BDzb/bz.png'
+  },
+  { 
+    id: 'campaign', 
+    title: '活动设计', 
+    sub: 'CAMPAIGNS', 
+    desc: '沉浸式的品牌空间体验物料。从线上预热到线下落地的全链路视觉执行。', 
+    images: ['[PDF Page 22]'],
+    coverImage: 'https://i.postimg.cc/W3fHTQK1/hd.png'
+  },
+];
+
+// --- 鼠标样式组件 ---
+const CustomCursor = () => {
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [isHovering, setIsHovering] = useState(false);
+
+  useEffect(() => {
+    const handleMove = (e) => setMousePos({ x: e.clientX, y: e.clientY });
+    const handleOver = (e) => setIsHovering(e.target.closest('.interactive'));
+    window.addEventListener('mousemove', handleMove);
+    window.addEventListener('mouseover', handleOver);
+    return () => {
+      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('mouseover', handleOver);
+    };
+  }, []);
+
+  return (
+    <>
+      <motion.div
+        className="fixed top-0 left-0 w-3 h-3 bg-black rounded-full pointer-events-none z-[9999] mix-blend-difference"
+        animate={{ x: mousePos.x - 6, y: mousePos.y - 6, scale: isHovering ? 0 : 1 }}
+        transition={{ type: 'spring', damping: 25, stiffness: 250 }}
+      />
+      <motion.div
+        className="fixed top-0 left-0 w-10 h-10 border border-black rounded-full pointer-events-none z-[9998]"
+        animate={{ 
+          x: mousePos.x - 20, 
+          y: mousePos.y - 20, 
+          scale: isHovering ? 2 : 1,
+          backgroundColor: isHovering ? "rgba(0,0,0,0.05)" : "transparent" 
+        }}
+        transition={{ type: 'spring', damping: 20, stiffness: 150 }}
+      />
+    </>
+  );
+};
+
+// --- ✨ AI 面试助手组件 ---
+const InterviewAISpace = () => {
+  const [input, setInput] = useState("");
+  const [result, setResult] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const suggestionTags = [
+    "你在酒店行业的设计经验如何？",
+    "谈谈 Stable Diffusion 怎么结合设计？",
+    "介绍下 0-1 的物料管理流程",
+    "你抗压能力和迭代速度如何？"
+  ];
+
+  const handleGen = async (customPrompt = null) => {
+    const finalInput = customPrompt || input;
+    if (!finalInput || loading) return;
+    setLoading(true);
+    
+    const system = `你现在是平面设计师“贾海博(Jia Haibo)”的数字化智慧大脑，负责在作品集网页中回答招聘方的面试提问。`;
+
+    const res = await callGemini(finalInput, system);
+    setResult(res);
+    setLoading(false);
+  };
+
+  return (
+    <div className="mt-16 relative">
+      <div className="flex items-center gap-2 mb-6">
+        <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+        <h4 className="text-[11px] tracking-[0.2em] text-zinc-400 font-medium uppercase">
+          数字化人才大脑 / Digitized Talent Brain
+        </h4>
+      </div>
+      
+      <div className="relative group">
+        <textarea 
+          className="w-full bg-zinc-50 border border-zinc-200 p-5 pb-14 text-sm text-zinc-800 placeholder:text-zinc-300 rounded-2xl outline-none focus:border-black/20 focus:bg-white transition-all shadow-sm resize-none"
+          placeholder="例如：你在芭迪美容期间是如何管理 0-1 物料的？"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          rows={3}
+        />
+        
+        <motion.button 
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => handleGen()}
+          disabled={loading}
+          className="absolute bottom-4 right-4 w-10 h-10 flex items-center justify-center rounded-full bg-black text-white shadow-lg interactive transition-colors group/btn"
+        >
+          {loading ? (
+            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+            </svg>
+          )}
+        </motion.button>
+      </div>
+
+      <div className="flex flex-wrap gap-2 mt-4">
+        {suggestionTags.map(tag => (
+          <button 
+            key={tag}
+            onClick={() => handleGen(tag)}
+            className="text-[10px] px-3 py-1.5 rounded-full border border-zinc-100 bg-white text-zinc-400 hover:border-blue-400 hover:text-blue-500 transition-all interactive shadow-sm"
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
+
+      <AnimatePresence>
+        {result && (
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }} 
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-6 p-6 bg-gradient-to-br from-zinc-50 to-white shadow-xl shadow-zinc-200/50 border border-zinc-100 rounded-2xl text-sm leading-relaxed text-zinc-600 relative overflow-hidden"
+          >
+            <div className="absolute top-0 right-0 p-4 opacity-5">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M14.017 21L14.017 18C14.017 16.8954 13.1216 16 12.017 16C10.9124 16 10.017 16.8954 10.017 18L10.017 21H4.01703V5C4.01703 3.89543 4.91246 3 6.01703 3H18.017C19.1216 3 20.017 3.89543 20.017 5V21H14.017Z"/></svg>
+            </div>
+            <div className="flex justify-between items-center mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-black flex items-center justify-center text-[8px] text-white">HB</div>
+                <div className="text-[10px] uppercase tracking-widest text-black font-bold">贾海博的回复 / Response</div>
+              </div>
+            </div>
+            <div className="font-light whitespace-pre-line border-l-2 border-zinc-100 pl-4 ml-1">{result}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+// --- 二级详情页组件 ---
+const DetailView = ({ item, onClose }) => {
+  const [expandedIndex, setExpandedIndex] = useState(null);
+
+  return (
+    <motion.div 
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-[200] flex items-center justify-center p-6 md:p-12"
+    >
+      <div className="absolute inset-0 bg-white/60 backdrop-blur-2xl" onClick={onClose} />
+      
+      <motion.div 
+        layoutId={`card-${item.id}`}
+        className="bg-white/90 w-full max-w-6xl h-full md:h-[85vh] shadow-2xl overflow-hidden relative flex flex-col md:flex-row border border-zinc-100"
+      >
+        <button onClick={onClose} className="absolute top-8 right-8 z-50 text-black interactive p-2 hover:rotate-90 transition-transform">
+          <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+
+        <div className="w-full md:w-2/5 p-12 flex flex-col justify-start overflow-y-auto bg-zinc-50/50">
+          <div className="mt-10">
+            <motion.span initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-[10px] font-mono tracking-[0.4em] text-zinc-400 mb-4 uppercase">{item.sub}</motion.span>
+            <motion.h2 initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-5xl font-light tracking-tighter mb-8">{item.title}</motion.h2>
+            <motion.p initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-zinc-500 leading-relaxed text-sm mb-10">{item.desc}</motion.p>
+            <div className="w-10 h-[1px] bg-black" />
+            
+            {item.id === 'intro' && <InterviewAISpace />}
+          </div>
+        </div>
+
+        <div className="w-full md:w-3/5 overflow-y-auto p-4 md:p-12 space-y-12 bg-white/50">
+          {item.images && item.images.map((img, i) => {
+            const isObject = typeof img === 'object';
+            const isExpanded = expandedIndex === i;
+
+            if (isObject && img.fullList) {
+              return (
+                <div key={i} className="space-y-4">
+                  <div 
+                    className="w-full rounded-xl overflow-hidden shadow-lg border border-zinc-100 bg-zinc-50 group/img relative interactive"
+                    onClick={() => setExpandedIndex(isExpanded ? null : i)}
+                  >
+                    <img src={img.thumb} alt="Work" className="w-full h-auto object-cover" />
+                    {!isExpanded && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover/img:opacity-100 transition-opacity">
+                         <div className="bg-black/60 text-white text-[10px] px-4 py-1.5 rounded-full backdrop-blur-sm border border-white/20 uppercase tracking-widest">点击查看完整系列 ({img.fullList.length})</div>
+                      </div>
+                    )}
+                  </div>
+                  <AnimatePresence>
+                    {isExpanded && (
+                      <motion.div 
+                        initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                        className="space-y-6 overflow-hidden pt-2"
+                      >
+                        {img.fullList.map((fullUrl, idx) => (
+                          <img key={idx} src={fullUrl} alt="Detail" className="w-full h-auto rounded-lg shadow-md border border-zinc-100" />
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            }
+
+            if (isObject && img.full) {
+              const isLogoExpanded = expandedIndex === i;
+              return (
+                <div key={i} className="w-full rounded-xl overflow-hidden shadow-lg border border-zinc-100 bg-zinc-50 group/img relative">
+                  <img 
+                    src={isLogoExpanded ? img.full : img.thumb} 
+                    alt="Work" 
+                    className={`w-full h-auto object-cover transition-all duration-500 cursor-pointer ${isLogoExpanded ? '' : 'hover:brightness-95'}`}
+                    onClick={() => setExpandedIndex(isLogoExpanded ? null : i)}
+                  />
+                  {!isLogoExpanded && (
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/img:opacity-100 pointer-events-none transition-opacity">
+                      <div className="bg-black/60 text-white text-[10px] px-4 py-1.5 rounded-full backdrop-blur-sm border border-white/20">查看完整设计</div>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <div key={i} className="w-full rounded-xl overflow-hidden shadow-lg border border-zinc-100 bg-zinc-50">
+                {(typeof img === 'string' && (img.startsWith('http') || img.endsWith('.jpg') || img.endsWith('.png'))) ? (
+                  <img src={img} alt="Work" className="w-full h-auto object-cover" />
+                ) : (
+                  <div className="w-full aspect-video flex items-center justify-center text-zinc-300 text-xs p-10 border border-dashed border-zinc-200">
+                    <div className="text-center italic opacity-50">作品展示区块: {img}</div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+};
+
+// --- 主板块列表项组件 ---
+const ProjectRow = ({ cat, index, onClick }) => {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 40, damping: 20, mass: 0.8 });
+  const textY = useTransform(smoothProgress, [0, 1], [80, -80]);
+  const imgY = useTransform(smoothProgress, [0, 1], [-25, 25]);
+  
+  const isEven = index % 2 === 0;
+
+  return (
+    <motion.div 
+      ref={ref}
+      initial={{ opacity: 0, y: 80, filter: "blur(8px)" }}
+      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      viewport={{ once: true, margin: "-10% 0px" }}
+      transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+      className={`flex flex-col ${isEven ? 'md:flex-row' : 'md:flex-row-reverse'} items-center gap-10 py-32 interactive group`}
+      onClick={onClick}
+    >
+      <motion.div 
+        style={{ y: imgY }}
+        className="w-full md:w-3/5 overflow-hidden bg-zinc-50 aspect-[16/9] relative rounded-2xl border border-zinc-100 shadow-sm transition-all duration-700 group-hover:shadow-2xl"
+      >
+        {cat.coverImage ? (
+          <img src={cat.coverImage} alt={cat.title} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center bg-zinc-50 border-2 border-dashed border-zinc-100">
+            <span className="text-[10px] uppercase tracking-[0.5em] opacity-30 font-bold mb-2">{cat.title}</span>
+          </div>
+        )}
+        
+        {cat.id === 'intro' && (
+          <div className="absolute top-4 right-4 bg-blue-600 backdrop-blur-md text-white text-[8px] px-3 py-1 tracking-widest rounded-full z-10 font-bold shadow-lg animate-pulse">✨ AI BRAIN CONNECTED</div>
+        )}
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-500" />
+      </motion.div>
+      
+      <motion.div style={{ y: textY }} className="w-full md:w-2/5 p-6">
+        <span className="text-[10px] font-mono tracking-widest text-zinc-300 block mb-2 uppercase font-bold">0{index + 1} / {cat.sub}</span>
+        <h3 className="text-5xl md:text-7xl font-light tracking-tighter mb-6">{cat.title}</h3>
+        <p className="text-sm text-zinc-400 max-w-xs leading-relaxed">{cat.desc}</p>
+        <div className="mt-8 w-8 h-[1px] bg-zinc-200 group-hover:w-16 transition-all duration-500" />
+      </motion.div>
+    </motion.div>
+  );
+};
+
+export default function App() {
+  const [selectedItem, setSelectedItem] = useState(null);
+
+  return (
+    <div className="bg-white text-black min-h-screen selection:bg-black selection:text-white font-sans overflow-x-hidden">
+      <CustomCursor />
+
+      {/* 顶部导航 */}
+      <nav className="fixed top-0 left-0 w-full p-10 flex justify-between items-start z-[100] mix-blend-difference text-white pointer-events-none">
+        <div className="text-lg font-bold tracking-tighter pointer-events-auto interactive">J.HB</div>
+        <div className="flex flex-col items-end pointer-events-auto text-[10px] tracking-widest uppercase opacity-70">
+          <a href="#" className="hover:line-through interactive">Work</a>
+          <a href="#" className="hover:line-through interactive">About</a>
+        </div>
+      </nav>
+
+      <motion.main 
+        animate={{ 
+          scale: selectedItem ? 0.92 : 1,
+          filter: selectedItem ? "blur(20px)" : "blur(0px)",
+          opacity: selectedItem ? 0.3 : 1
+        }}
+        transition={{ duration: 0.8, ease: [0.76, 0, 0.24, 1] }}
+        className="px-10"
+      >
+        {/* Hero Section */}
+        <header className="h-[80vh] flex flex-col justify-end pb-20">
+          <motion.h1 
+            initial={{ y: 50, opacity: 0, filter: "blur(10px)" }} 
+            animate={{ y: 0, opacity: 1, filter: "blur(0px)" }} 
+            transition={{ duration: 1.2, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="text-[14vw] leading-[0.8] font-black tracking-tighter uppercase mb-10"
+          >
+            Visual<br/>Creation.
+          </motion.h1>
+          <motion.div 
+            initial={{ y: 30, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 1, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col md:flex-row gap-10 md:gap-40"
+          >
+            <p className="text-xs uppercase tracking-[0.4em] text-zinc-300 font-mono">2026作品集 — JIA HAIBO</p>
+            <div className="max-w-md">
+              <p className="text-xl md:text-2xl text-zinc-800 font-light leading-snug tracking-tight">
+                视觉是理性的诗意，<br />
+                设计是逻辑的赋形。
+              </p>
+              <p className="mt-4 text-[10px] uppercase tracking-[0.3em] text-zinc-400 font-mono">
+                Visual is rational poetry, design is logical shaping.
+              </p>
+            </div>
+          </motion.div>
+        </header>
+
+        {/* 案例列表 */}
+        <div className="py-20">
+          {CATEGORIES.map((cat, i) => (
+            <ProjectRow key={cat.id} cat={cat} index={i} onClick={() => setSelectedItem(cat)} />
+          ))}
+        </div>
+
+        {/* 底部 Footer */}
+        <footer className="py-40 border-t border-zinc-100">
+          <div className="flex flex-col md:flex-row justify-between items-end gap-20">
+            <div>
+              <h2 className="text-7xl md:text-9xl font-light tracking-tighter mb-12">Let's Talk.</h2>
+              <a 
+                href="mailto:JIAHIABO1@163.COM" 
+                className="text-2xl md:text-4xl border-b border-black pb-2 interactive hover:opacity-50 transition-all font-light"
+              >
+                JIAHIABO1@163.COM
+              </a>
+              <p className="mt-8 text-sm text-zinc-400 italic font-light">© 2026 JIA HAIBO. Portfolio Ecosystem</p>
+            </div>
+            <div className="text-[10px] font-mono uppercase tracking-[0.3em] text-zinc-400 text-right">
+              <p>Location / Beijing, China</p>
+              <p>Visual Strategy / J.HB</p>
+            </div>
+          </div>
+        </footer>
+      </motion.main>
+
+      <AnimatePresence>
+        {selectedItem && (
+          <DetailView item={selectedItem} onClose={() => setSelectedItem(null)} />
+        )}
+      </AnimatePresence>
+
+      <style>{`
+        body { cursor: none !important; background: #fff; scroll-behavior: smooth; }
+        .interactive { cursor: none !important; }
+        ::-webkit-scrollbar { width: 0px; }
+        * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+      `}</style>
+    </div>
+  );
+}
