@@ -1,6 +1,58 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useScroll, useTransform, useSpring } from 'framer-motion';
 
+// 导入图片
+import ZPJ1 from '/src/assets/ZPJ-1.jpg';
+import ZPJ3 from '/src/assets/ZPJ-3.jpg';
+import ZPJ31 from '/src/assets/ZPJ-3-1.jpg';
+import ZPJ4 from '/src/assets/ZPJ-4.jpg';
+import ZPJ41 from '/src/assets/ZPJ-4-1.jpg';
+import ZPJ5 from '/src/assets/ZPJ-5.jpg';
+import ZPJ51 from '/src/assets/ZPJ-5-1.jpg';
+import Logo1 from '/src/assets/logo-1.jpg';
+import Logo2 from '/src/assets/logo-2.jpg';
+import Logo3 from '/src/assets/logo-3.jpg';
+import Logo4 from '/src/assets/logo-4.jpg';
+import Logo5 from '/src/assets/logo-5.jpg';
+import Logo6 from '/src/assets/logo-6.jpg';
+import Logo7 from '/src/assets/logo-7.jpg';
+import Logo8 from '/src/assets/logo-8.jpg';
+import Logo9 from '/src/assets/logo-9.jpg';
+import LogoFengmian from '/src/assets/logo-fengmian.png';
+import Ip1 from '/src/assets/ip-1.jpg';
+import Ip12 from '/src/assets/ip-1-2.jpg';
+import Ip13 from '/src/assets/ip-1-3.jpg';
+import Ip14 from '/src/assets/ip-1-4.jpg';
+import Ip15 from '/src/assets/ip-1-5.jpg';
+import Ip2 from '/src/assets/ip-2.jpg';
+import Ip22 from '/src/assets/ip-2-2.jpg';
+import IpCover from '/src/assets/ip.png';
+import Haibao1 from '/src/assets/haibao1.jpg';
+import Haibao2 from '/src/assets/haibao2.jpg';
+import Haibao3 from '/src/assets/haibao3.jpg';
+import Haibao4 from '/src/assets/haibao4.jpg';
+import Haibao5 from '/src/assets/haibao5.jpg';
+import Haibao6 from '/src/assets/haibao6.jpg';
+import Haibao7 from '/src/assets/haibao7.jpg';
+import Haibao8 from '/src/assets/haibao8.jpg';
+import Haibao9 from '/src/assets/haibao9.jpg';
+import Haibao10 from '/src/assets/haibao10.jpg';
+import Haibao11 from '/src/assets/haibao11.jpg';
+import Haibao12 from '/src/assets/haibao12.jpg';
+import Haibao13 from '/src/assets/haibao13.jpg';
+import HbCover from '/src/assets/hb.png';
+import Ds1 from '/src/assets/ds-1.jpg';
+import Ds2 from '/src/assets/ds-2.jpg';
+import Ds3 from '/src/assets/ds-3.jpg';
+import DsCover from '/src/assets/ds.png';
+import Bz1 from '/src/assets/bz-1.jpg';
+import Bz2 from '/src/assets/bz-2.jpg';
+import Bz3 from '/src/assets/bz-3.jpg';
+import Bz4 from '/src/assets/bz-4.jpg';
+import Bz5 from '/src/assets/bz-5.jpg';
+import BzCover from '/src/assets/bz.png';
+import HdCover from '/src/assets/hd.png';
+
 // --- Gemini API 集成逻辑 ---
 const apiKey = ""; // 运行时环境自动填充
 
@@ -38,8 +90,8 @@ const CATEGORIES = [
     title: '个人介绍', 
     sub: 'INTRODUCTION', 
     desc: '贾海博 / 1997 / 178cm。设计方向：VI、海报、画册、活动、IP、包装、AIGC。核心标签：乐观、热情、专业、细节。', 
-    images: ['/src/assets/ZPJ-1.jpg'], 
-    coverImage: '/src/assets/ZPJ-1.jpg', 
+    images: [ZPJ1], 
+    coverImage: ZPJ1, 
     hasAI: true 
   },
   { 
@@ -49,61 +101,61 @@ const CATEGORIES = [
     desc: '商业品牌视觉探索。通过极简的符号语言传递核心价值。', 
     images: [
       {
-        thumb: '/src/assets/ZPJ-3.jpg',
+        thumb: ZPJ3,
         fullList: [
-          '/src/assets/ZPJ-3-1.jpg',
+          ZPJ31
         ]
       },
       {
-        thumb: '/src/assets/ZPJ-4.jpg',
+        thumb: ZPJ4,
         fullList: [
-          '/src/assets/ZPJ-4-1.jpg',
+          ZPJ41
         ]
       },
       {
-        thumb: '/src/assets/ZPJ-5.jpg',
+        thumb: ZPJ5,
         fullList: [
-          '/src/assets/ZPJ-5-1.jpg',
+          ZPJ51
         ]
       },
       {
-        thumb: '/src/assets/logo-1.jpg',
-        full: '/src/assets/logo-1.jpg'
+        thumb: Logo1,
+        full: Logo1
       },
       {
-        thumb: '/src/assets/logo-2.jpg',
-        full: '/src/assets/logo-2.jpg'
+        thumb: Logo2,
+        full: Logo2
       },
       {
-        thumb: '/src/assets/logo-3.jpg',
-        full: '/src/assets/logo-3.jpg'
+        thumb: Logo3,
+        full: Logo3
       },
       {
-        thumb: '/src/assets/logo-4.jpg',
-        full: '/src/assets/logo-4.jpg'
+        thumb: Logo4,
+        full: Logo4
       },
       {
-        thumb: '/src/assets/logo-5.jpg',
-        full: '/src/assets/logo-5.jpg'
+        thumb: Logo5,
+        full: Logo5
       },
       {
-        thumb: '/src/assets/logo-6.jpg',
-        full: '/src/assets/logo-6.jpg'
+        thumb: Logo6,
+        full: Logo6
       },
       {
-        thumb: '/src/assets/logo-7.jpg',
-        full: '/src/assets/logo-7.jpg'
+        thumb: Logo7,
+        full: Logo7
       },
       {
-        thumb: '/src/assets/logo-8.jpg',
-        full: '/src/assets/logo-8.jpg'
+        thumb: Logo8,
+        full: Logo8
       },
       {
-        thumb: '/src/assets/logo-9.jpg',
-        full: '/src/assets/logo-9.jpg'
+        thumb: Logo9,
+        full: Logo9
       }
     ],
-    coverImage: '/src/assets/logo-fengmian.png' 
+    coverImage: LogoFengmian 
   },
   { 
     id: 'ip', 
@@ -112,24 +164,24 @@ const CATEGORIES = [
     desc: '品牌人格化的情感探索。以"IP"为载体，通过温暖治愈的视觉语言建立深度的用户连接。', 
     images: [
       {
-        thumb: '/src/assets/ip-1.jpg',
+        thumb: Ip1,
         fullList: [
-          '/src/assets/ip-1.jpg',
-          '/src/assets/ip-1-2.jpg',
-          '/src/assets/ip-1-3.jpg',
-          '/src/assets/ip-1-4.jpg',
-          '/src/assets/ip-1-5.jpg'
+          Ip1,
+          Ip12,
+          Ip13,
+          Ip14,
+          Ip15
         ]
       },
       {
-        thumb: '/src/assets/ip-2.jpg',
+        thumb: Ip2,
         fullList: [
-          '/src/assets/ip-2.jpg',
-          '/src/assets/ip-2-2.jpg'
+          Ip2,
+          Ip22
         ]
       }
     ],
-    coverImage: '/src/assets/ip.png'
+    coverImage: IpCover
   },
   { 
     id: 'poster', 
@@ -137,21 +189,21 @@ const CATEGORIES = [
     sub: 'POSTERS', 
     desc: '视觉张力与排版节奏的实验。捕捉瞬间的品牌情绪。', 
     images: [
-      '/src/assets/haibao1.jpg',
-      '/src/assets/haibao2.jpg',
-      '/src/assets/haibao3.jpg',
-      '/src/assets/haibao4.jpg',
-      '/src/assets/haibao5.jpg',
-      '/src/assets/haibao6.jpg',
-      '/src/assets/haibao7.jpg',
-      '/src/assets/haibao8.jpg',
-      '/src/assets/haibao9.jpg',
-      '/src/assets/haibao10.jpg',
-      '/src/assets/haibao11.jpg',
-      '/src/assets/haibao12.jpg',
-      '/src/assets/haibao13.jpg',
+      Haibao1,
+      Haibao2,
+      Haibao3,
+      Haibao4,
+      Haibao5,
+      Haibao6,
+      Haibao7,
+      Haibao8,
+      Haibao9,
+      Haibao10,
+      Haibao11,
+      Haibao12,
+      Haibao13
     ],
-    coverImage: '/src/assets/hb.png'
+    coverImage: HbCover
   },
   { 
     id: 'ecom', 
@@ -159,11 +211,11 @@ const CATEGORIES = [
     sub: 'E-COMMERCE', 
     desc: '强化转化率的商业美感探索。结合产品特质进行深度视觉拆解。', 
     images: [
-      '/src/assets/ds-1.jpg',
-      '/src/assets/ds-2.jpg',
-      '/src/assets/ds-3.jpg'
+      Ds1,
+      Ds2,
+      Ds3
     ],
-    coverImage: '/src/assets/ds.png'
+    coverImage: DsCover
   },
   { 
     id: 'pkg', 
@@ -171,13 +223,13 @@ const CATEGORIES = [
     sub: 'PACKAGING', 
     desc: '环保结构与极简设计的融合。探索材质、触感与品牌温度的连接。', 
     images: [
-      '/src/assets/bz-1.jpg',
-      '/src/assets/bz-2.jpg',
-      '/src/assets/bz-3.jpg',
-      '/src/assets/bz-4.jpg',
-      '/src/assets/bz-5.jpg'
+      Bz1,
+      Bz2,
+      Bz3,
+      Bz4,
+      Bz5
     ],
-    coverImage: '/src/assets/bz.png'
+    coverImage: BzCover
   },
   { 
     id: 'campaign', 
@@ -185,7 +237,7 @@ const CATEGORIES = [
     sub: 'CAMPAIGNS', 
     desc: '沉浸式的品牌空间体验物料。从线上预热到线下落地的全链路视觉执行。', 
     images: ['[PDF Page 22]'],
-    coverImage: '/src/assets/hd.png'
+    coverImage: HdCover
   },
 ];
 
